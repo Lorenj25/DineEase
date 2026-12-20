@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, Minus, Plus, Trash2, X } from 'lucide-react';
 import {
   calculateOrderTotals,
+  defaultPaymentMethodForOrderType,
   formatPHP,
+  PAYMENT_METHOD_LABELS,
   type CartItem,
   type NotificationRecord,
   type OrderRecord,
@@ -38,7 +40,7 @@ export function CartDrawer({
 }: CartDrawerProps) {
   const [orderType, setOrderType] = useState<OrderType>('dine_in');
   const [tableId, setTableId] = useState<string>('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash_on_dine_in');
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -176,6 +178,14 @@ export function CartDrawer({
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2.5">
+                  <span className="text-[#6E5A4C]">Payment</span>
+                  <span className="text-[#2C1E16]">
+                    {confirmed.order.payment
+                      ? `${PAYMENT_METHOD_LABELS[confirmed.order.payment.method]} · Unpaid`
+                      : 'Pay in cash'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
                   <span className="text-[#6E5A4C]">Total due</span>
                   <span className="font-mono font-semibold tabular-nums text-[#2C1E16]">
                     {formatPHP(confirmed.order.totalAmount)}
@@ -269,7 +279,10 @@ export function CartDrawer({
                 <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#F2ECE2] p-1">
                   <button
                     type="button"
-                    onClick={() => setOrderType('dine_in')}
+                    onClick={() => {
+                      setOrderType('dine_in');
+                      setPaymentMethod(defaultPaymentMethodForOrderType('dine_in'));
+                    }}
                     className={`cursor-pointer rounded-md py-2 text-xs font-medium transition-colors ${
                       orderType === 'dine_in'
                         ? 'bg-white text-[#2C1E16] shadow-xs'
@@ -280,7 +293,10 @@ export function CartDrawer({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setOrderType('takeout')}
+                    onClick={() => {
+                      setOrderType('takeout');
+                      setPaymentMethod(defaultPaymentMethodForOrderType('takeout'));
+                    }}
                     className={`cursor-pointer rounded-md py-2 text-xs font-medium transition-colors ${
                       orderType === 'takeout'
                         ? 'bg-white text-[#2C1E16] shadow-xs'
@@ -361,20 +377,14 @@ export function CartDrawer({
                     />
                   </div>
                 </div>
-                <div>
-                  <label htmlFor="cart-payment" className="mb-1 block text-xs text-[#6E5A4C]">
-                    Payment method
-                  </label>
-                  <select
-                    id="cart-payment"
-                    value={paymentMethod}
-                    onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                    className="w-full rounded-md border border-[#E6DDD0] bg-white px-3 py-2 text-sm text-[#2C1E16] focus:border-[#C86026] focus:outline-none focus:ring-2 focus:ring-[#C86026]/20"
-                  >
-                    <option value="cash">Cash upon service</option>
-                    <option value="paymongo_gcash">PayMongo · GCash (Test Mode)</option>
-                    <option value="paymongo_card">PayMongo · Card (Test Mode)</option>
-                  </select>
+                <div className="rounded-md border border-[#E6DDD0] bg-[#F2ECE2]/60 px-3.5 py-2.5">
+                  <p className="text-xs font-medium text-[#2C1E16]">
+                    Payment method: {PAYMENT_METHOD_LABELS[paymentMethod]}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#6E5A4C]">
+                    Orders start as unpaid. Please pay in cash{' '}
+                    {orderType === 'dine_in' ? 'at your table' : 'when picking up your order'}.
+                  </p>
                 </div>
                 <div>
                   <label htmlFor="cart-notes" className="mb-1 block text-xs text-[#6E5A4C]">

@@ -457,56 +457,61 @@
       "id": 1,
       "orderId": 1,
       "amount": 1743,
-      "method": "cash",
+      "method": "cash_on_dine_in",
       "status": "paid",
-      "providerReference": "CASH-0001",
+      "providerReference": "CASH-DINEIN-0001",
       "recordedBy": null,
       "paidAt": "2026-12-16T13:30:00.000Z",
-      "createdAt": "2026-12-16T12:45:00.000Z"
+      "createdAt": "2026-12-16T12:45:00.000Z",
+      "provider": "manual"
     },
     {
       "id": 2,
       "orderId": 2,
       "amount": 1025,
-      "method": "paymongo_gcash",
+      "method": "cash_on_pickup",
       "status": "paid",
-      "providerReference": "PM-TEST-GCASH-0002",
+      "providerReference": "CASH-PICKUP-0002",
       "recordedBy": null,
       "paidAt": "2026-12-17T18:15:00.000Z",
-      "createdAt": "2026-12-17T18:10:00.000Z"
+      "createdAt": "2026-12-17T18:10:00.000Z",
+      "provider": "manual"
     },
     {
       "id": 3,
       "orderId": 3,
       "amount": 2257.5,
-      "method": "paymongo_card",
+      "method": "cash_on_dine_in",
       "status": "paid",
-      "providerReference": "PM-TEST-CARD-0003",
+      "providerReference": "CASH-DINEIN-0003",
       "recordedBy": null,
       "paidAt": "2026-12-18T20:20:00.000Z",
-      "createdAt": "2026-12-18T19:15:00.000Z"
+      "createdAt": "2026-12-18T19:15:00.000Z",
+      "provider": "manual"
     },
     {
       "id": 4,
       "orderId": 4,
       "amount": 1034.25,
-      "method": "cash",
+      "method": "cash_on_dine_in",
       "status": "paid",
-      "providerReference": "CASH-0004",
+      "providerReference": "CASH-DINEIN-0004",
       "recordedBy": null,
       "paidAt": "2026-12-19T13:55:00.000Z",
-      "createdAt": "2026-12-19T13:05:00.000Z"
+      "createdAt": "2026-12-19T13:05:00.000Z",
+      "provider": "manual"
     },
     {
       "id": 5,
       "orderId": 5,
       "amount": 805,
-      "method": "paymongo_gcash",
+      "method": "cash_on_pickup",
       "status": "unpaid",
-      "providerReference": "PM-TEST-GCASH-0005",
+      "providerReference": "CASH-PICKUP-0005",
       "recordedBy": null,
       "paidAt": null,
-      "createdAt": "2026-12-20T09:20:00.000Z"
+      "createdAt": "2026-12-20T09:20:00.000Z",
+      "provider": "manual"
     }
   ],
   "notifications": [

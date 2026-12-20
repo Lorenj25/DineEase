@@ -62,8 +62,8 @@ const ERD_ENTITIES: Array<{
     table: 'payments',
     pk: 'id (SERIAL)',
     fks: ['order_id → orders.id (UNIQUE)', 'recorded_by → users.id'],
-    columns: ['amount NUMERIC(10,2)', 'method', 'status', 'provider_reference', 'paid_at'],
-    relation: 'Tracks Cash and PayMongo test references',
+    columns: ['amount NUMERIC(10,2)', 'method', 'status', 'provider', 'provider_reference', 'paid_at'],
+    relation: 'Manual Cash on Dine-in / Pickup; provider-ready for PayMongo later',
   },
   {
     table: 'notifications',

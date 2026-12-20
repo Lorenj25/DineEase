@@ -2,7 +2,7 @@ export type UserRole = 'admin' | 'staff' | 'customer';
 export type OrderType = 'dine_in' | 'takeout';
 export type OrderStatus = 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled';
 export type ReservationStatus = 'pending' | 'approved' | 'rejected' | 'cancelled' | 'completed';
-export type PaymentMethod = 'cash' | 'paymongo_gcash' | 'paymongo_card';
+export type PaymentMethod = 'cash_on_dine_in' | 'cash_on_pickup';
 export type PaymentStatus = 'unpaid' | 'paid' | 'refunded';
 export type NotificationStatus = 'sent' | 'logged' | 'failed';
 
@@ -65,6 +65,7 @@ export interface PaymentRecord {
   amount: number;
   method: PaymentMethod;
   status: PaymentStatus;
+  provider: string;
   providerReference: string;
   recordedBy: number | null;
   paidAt: string | null;
@@ -173,10 +174,22 @@ export const RESERVATION_STATUS_LABELS: Record<ReservationStatus, string> = {
 };
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  cash: 'Cash',
-  paymongo_gcash: 'PayMongo · GCash (Test)',
-  paymongo_card: 'PayMongo · Card (Test)',
+  cash_on_dine_in: 'Cash on Dine-in',
+  cash_on_pickup: 'Cash on Pickup',
 };
+
+export function defaultPaymentMethodForOrderType(orderType: OrderType): PaymentMethod {
+  return orderType === 'dine_in' ? 'cash_on_dine_in' : 'cash_on_pickup';
+}
+
+export function isPaymentMethodValidForOrderType(
+  orderType: OrderType,
+  method: PaymentMethod,
+): boolean {
+  return orderType === 'dine_in'
+    ? method === 'cash_on_dine_in'
+    : method === 'cash_on_pickup';
+}
 
 export const ALLOWED_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   pending: ['preparing', 'cancelled'],
