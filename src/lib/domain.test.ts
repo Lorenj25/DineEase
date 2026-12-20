@@ -4,14 +4,25 @@ import {
   calculateOrderTotals,
   canTransitionOrderStatus,
   canTransitionReservationStatus,
+  defaultPaymentMethodForOrderType,
   findConflictingReservation,
   formatPHP,
   generateReferenceCode,
   hasTimeOverlap,
+  isPaymentMethodValidForOrderType,
   isValidImageUrl,
   maskEmail,
   type ReservationRecord,
 } from './domain';
+
+test('manual cash payment methods align strictly with order type', () => {
+  assert.equal(defaultPaymentMethodForOrderType('dine_in'), 'cash_on_dine_in');
+  assert.equal(defaultPaymentMethodForOrderType('takeout'), 'cash_on_pickup');
+  assert.equal(isPaymentMethodValidForOrderType('dine_in', 'cash_on_dine_in'), true);
+  assert.equal(isPaymentMethodValidForOrderType('dine_in', 'cash_on_pickup'), false);
+  assert.equal(isPaymentMethodValidForOrderType('takeout', 'cash_on_pickup'), true);
+  assert.equal(isPaymentMethodValidForOrderType('takeout', 'cash_on_dine_in'), false);
+});
 
 test('calculateOrderTotals computes dine-in service fee accurately', () => {
   const totals = calculateOrderTotals(

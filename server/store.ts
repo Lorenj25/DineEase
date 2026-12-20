@@ -390,9 +390,10 @@ function buildSeedState(): DatabaseState {
       id: 1,
       orderId: 1,
       amount: 1743,
-      method: 'cash',
+      method: 'cash_on_dine_in',
       status: 'paid',
-      providerReference: 'CASH-0001',
+      provider: 'manual',
+      providerReference: 'CASH-DINEIN-0001',
       recordedBy: null,
       paidAt: createDateOffsetISO(-4, '13:30'),
       createdAt: createDateOffsetISO(-4, '12:45'),
@@ -401,9 +402,10 @@ function buildSeedState(): DatabaseState {
       id: 2,
       orderId: 2,
       amount: 1025,
-      method: 'paymongo_gcash',
+      method: 'cash_on_pickup',
       status: 'paid',
-      providerReference: 'PM-TEST-GCASH-0002',
+      provider: 'manual',
+      providerReference: 'CASH-PICKUP-0002',
       recordedBy: null,
       paidAt: createDateOffsetISO(-3, '18:15'),
       createdAt: createDateOffsetISO(-3, '18:10'),
@@ -412,9 +414,10 @@ function buildSeedState(): DatabaseState {
       id: 3,
       orderId: 3,
       amount: 2257.5,
-      method: 'paymongo_card',
+      method: 'cash_on_dine_in',
       status: 'paid',
-      providerReference: 'PM-TEST-CARD-0003',
+      provider: 'manual',
+      providerReference: 'CASH-DINEIN-0003',
       recordedBy: null,
       paidAt: createDateOffsetISO(-2, '20:20'),
       createdAt: createDateOffsetISO(-2, '19:15'),
@@ -423,9 +426,10 @@ function buildSeedState(): DatabaseState {
       id: 4,
       orderId: 4,
       amount: 1034.25,
-      method: 'cash',
+      method: 'cash_on_dine_in',
       status: 'paid',
-      providerReference: 'CASH-0004',
+      provider: 'manual',
+      providerReference: 'CASH-DINEIN-0004',
       recordedBy: null,
       paidAt: createDateOffsetISO(-1, '13:55'),
       createdAt: createDateOffsetISO(-1, '13:05'),
@@ -434,9 +438,10 @@ function buildSeedState(): DatabaseState {
       id: 5,
       orderId: 5,
       amount: 805,
-      method: 'paymongo_gcash',
+      method: 'cash_on_pickup',
       status: 'unpaid',
-      providerReference: 'PM-TEST-GCASH-0005',
+      provider: 'manual',
+      providerReference: 'CASH-PICKUP-0005',
       recordedBy: null,
       paidAt: null,
       createdAt: createDateOffsetISO(0, '09:20'),
@@ -551,7 +556,29 @@ function ensureLoaded(): DatabaseState {
   try {
     if (fs.existsSync(DB_FILE)) {
       const raw = fs.readFileSync(DB_FILE, 'utf8');
-      cachedState = JSON.parse(raw) as DatabaseState;
+      const loaded = JSON.parse(raw) as DatabaseState;
+      // Migrate legacy payment methods to manual Cash on Dine-in / Cash on Pickup
+      let migrated = false;
+      for (const payment of loaded.payments) {
+        const order = loaded.orders.find((o) => o.id === payment.orderId);
+        const rawMethod = payment.method as string;
+        if (rawMethod !== 'cash_on_dine_in' && rawMethod !== 'cash_on_pickup') {
+          const isTakeout = order?.orderType === 'takeout';
+          payment.method = isTakeout ? 'cash_on_pickup' : 'cash_on_dine_in';
+          migrated = true;
+        }
+        if (!payment.provider) {
+          payment.provider = 'manual';
+          migrated = true;
+        }
+        if (payment.providerReference?.startsWith('PM-TEST-') || /^CASH-\d+$/.test(payment.providerReference ?? '')) {
+          const tag = payment.method === 'cash_on_dine_in' ? 'DINEIN' : 'PICKUP';
+          payment.providerReference = `CASH-${tag}-${String(payment.orderId).padStart(4, '0')}`;
+          migrated = true;
+        }
+      }
+      cachedState = loaded;
+      if (migrated) persistState(cachedState);
       return cachedState;
     }
   } catch (error) {

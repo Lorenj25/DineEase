@@ -799,8 +799,8 @@ export function AdminConsole({ user, onCatalogChanged, onSignOut }: AdminConsole
                 Payments & Transactions
               </h1>
               <p className="mt-1 text-sm text-[#6E5A4C]">
-                Track Cash and PayMongo test references. Only authorized staff and admins can mark
-                payments received.
+                Verify Cash on Dine-in and Cash on Pickup collections. Staff and admins record
+                manual payment status once cash is received.
               </p>
             </div>
             <div className="overflow-x-auto rounded-lg border border-[#E6DDD0] bg-white">

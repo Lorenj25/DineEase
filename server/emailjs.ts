@@ -24,10 +24,6 @@ export function isEmailJsConfigured(): boolean {
   );
 }
 
-export function isPayMongoConfigured(): boolean {
-  return Boolean(process.env['PAYMONGO_SECRET_KEY']);
-}
-
 export async function dispatchEmailNotification(
   input: EmailDispatchInput,
 ): Promise<EmailDispatchResult> {
@@ -88,59 +84,6 @@ export async function dispatchEmailNotification(
       provider: 'emailjs',
       status: 'failed',
       errorMessage: message.slice(0, 240),
-    };
-  }
-}
-
-export async function createPayMongoTestReference(
-  orderNumber: string,
-  amountPHP: number,
-  method: 'paymongo_gcash' | 'paymongo_card',
-): Promise<{ reference: string; mode: 'live_test' | 'local_test' }> {
-  const secretKey = process.env['PAYMONGO_SECRET_KEY'];
-  if (!secretKey) {
-    return {
-      reference: `PM-TEST-${method === 'paymongo_gcash' ? 'GCASH' : 'CARD'}-${orderNumber}`,
-      mode: 'local_test',
-    };
-  }
-
-  try {
-    const amountCentavos = Math.max(10000, Math.round(amountPHP * 100));
-    const authHeader = `Basic ${Buffer.from(`${secretKey}:`).toString('base64')}`;
-    const response = await fetch('https://api.paymongo.com/v1/links', {
-      method: 'POST',
-      headers: {
-        Authorization: authHeader,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        data: {
-          attributes: {
-            amount: amountCentavos,
-            description: `DineEase Order ${orderNumber} (${method === 'paymongo_gcash' ? 'GCash' : 'Card'})`,
-            remarks: `Order ${orderNumber}`,
-          },
-        },
-      }),
-    });
-
-    if (!response.ok) {
-      return {
-        reference: `PM-TEST-${orderNumber}`,
-        mode: 'local_test',
-      };
-    }
-
-    const body = (await response.json()) as {
-      data?: { id?: string; attributes?: { reference_number?: string } };
-    };
-    const ref = body.data?.attributes?.reference_number || body.data?.id || `PM-TEST-${orderNumber}`;
-    return { reference: ref, mode: 'live_test' };
-  } catch {
-    return {
-      reference: `PM-TEST-${orderNumber}`,
-      mode: 'local_test',
     };
   }
 }

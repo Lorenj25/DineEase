@@ -34,7 +34,7 @@ CREATE TYPE user_role AS ENUM ('admin', 'staff', 'customer');
 CREATE TYPE order_type AS ENUM ('dine_in', 'takeout');
 CREATE TYPE order_status AS ENUM ('pending', 'preparing', 'ready', 'completed', 'cancelled');
 CREATE TYPE reservation_status AS ENUM ('pending', 'approved', 'rejected', 'cancelled', 'completed');
-CREATE TYPE payment_method AS ENUM ('cash', 'paymongo_gcash', 'paymongo_card');
+CREATE TYPE payment_method AS ENUM ('cash_on_dine_in', 'cash_on_pickup');
 CREATE TYPE payment_status AS ENUM ('unpaid', 'paid', 'refunded');
 CREATE TYPE notification_status AS ENUM ('sent', 'logged', 'failed');
 
@@ -137,13 +137,14 @@ CREATE TABLE reservations (
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 8. PAYMENTS TABLE
+-- 8. PAYMENTS TABLE (Supabase / PostgreSQL compatible; ready for future PayMongo adapter)
 CREATE TABLE payments (
     id                  SERIAL PRIMARY KEY,
     order_id            INT NOT NULL UNIQUE REFERENCES orders(id) ON DELETE RESTRICT,
     amount              NUMERIC(10, 2) NOT NULL CHECK (amount >= 0),
-    method              payment_method NOT NULL DEFAULT 'cash',
+    method              payment_method NOT NULL DEFAULT 'cash_on_dine_in',
     status              payment_status NOT NULL DEFAULT 'unpaid',
+    provider            VARCHAR(40) NOT NULL DEFAULT 'manual',
     provider_reference  VARCHAR(120),
     recorded_by         INT REFERENCES users(id) ON DELETE SET NULL,
     paid_at             TIMESTAMPTZ,

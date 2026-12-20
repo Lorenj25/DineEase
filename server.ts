@@ -11,6 +11,7 @@ import {
   findConflictingReservation,
   formatPHP,
   generateReferenceCode,
+  isPaymentMethodValidForOrderType,
   isValidImageUrl,
   maskEmail,
   type OrderStatus,
@@ -26,12 +27,8 @@ import {
   verifyPassword,
   type AuthRequest,
 } from './server/auth.ts';
-import {
-  createPayMongoTestReference,
-  dispatchEmailNotification,
-  isEmailJsConfigured,
-  isPayMongoConfigured,
-} from './server/emailjs.ts';
+import { dispatchEmailNotification, isEmailJsConfigured } from './server/emailjs.ts';
+import { activePaymentAdapter, isPayMongoConfigured } from './server/payments.ts';
 import { hydrateOrders, mutateDb, readDb } from './server/store.ts';
 
 const PORT = Number(process.env['PORT'] || 3000);
@@ -94,7 +91,7 @@ const createOrderSchema = z.object({
   customerPhone: z.string().trim().min(5).max(30),
   orderType: z.enum(['dine_in', 'takeout']),
   tableId: z.number().int().positive().nullable().optional().default(null),
-  paymentMethod: z.enum(['cash', 'paymongo_gcash', 'paymongo_card']),
+  paymentMethod: z.enum(['cash_on_dine_in', 'cash_on_pickup']),
   specialNotes: z.string().trim().max(400).optional().default(''),
   items: z
     .array(
@@ -822,22 +819,26 @@ app.post('/api/orders', extractAuthOptional, async (req: AuthRequest, res) => {
       }
     }
 
+    if (!isPaymentMethodValidForOrderType(parsed.data.orderType, parsed.data.paymentMethod)) {
+      res.status(400).json({
+        error:
+          parsed.data.orderType === 'dine_in'
+            ? 'Dine-in orders must use Cash on Dine-in.'
+            : 'Takeout orders must use Cash on Pickup.',
+      });
+      return;
+    }
+
     const now = new Date().toISOString();
     const nextOrderSeq = dbSnapshot.meta.nextIds.orders;
     const orderNumber = generateReferenceCode('ORD', now, nextOrderSeq);
 
-    let payMongoRef = `CASH-${String(nextOrderSeq).padStart(4, '0')}`;
-    if (
-      parsed.data.paymentMethod === 'paymongo_gcash' ||
-      parsed.data.paymentMethod === 'paymongo_card'
-    ) {
-      const pm = await createPayMongoTestReference(
-        orderNumber,
-        totals.totalAmount,
-        parsed.data.paymentMethod,
-      );
-      payMongoRef = pm.reference;
-    }
+    const preparedPayment = await activePaymentAdapter.preparePayment({
+      orderNumber,
+      orderType: parsed.data.orderType,
+      amount: totals.totalAmount,
+      method: parsed.data.paymentMethod,
+    });
 
     // Atomic transaction creating order, order items, and payment record together
     const createdOrder = mutateDb((db) => {
@@ -874,8 +875,9 @@ app.post('/api/orders', extractAuthOptional, async (req: AuthRequest, res) => {
         orderId,
         amount: totals.totalAmount,
         method: parsed.data.paymentMethod,
-        status: 'unpaid',
-        providerReference: payMongoRef,
+        status: preparedPayment.status,
+        provider: preparedPayment.provider,
+        providerReference: preparedPayment.providerReference,
         recordedBy: null,
         paidAt: null,
         createdAt: now,
@@ -1187,7 +1189,7 @@ app.patch(
     const parsed = z
       .object({
         status: z.enum(['unpaid', 'paid', 'refunded']),
-        method: z.enum(['cash', 'paymongo_gcash', 'paymongo_card']).optional(),
+        method: z.enum(['cash_on_dine_in', 'cash_on_pickup']).optional(),
         providerReference: z.string().trim().max(120).optional(),
       })
       .safeParse(req.body);
