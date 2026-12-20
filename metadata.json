@@ -1,0 +1,6 @@
+{
+  "name": "DineEase",
+  "description": "Restaurant ordering, table reservation, and operations management platform with third-party email notifications and IT 109 PostgreSQL documentation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
